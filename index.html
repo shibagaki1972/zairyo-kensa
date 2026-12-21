@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>材料受入検査（外観・形状検査）</title>
+<meta name="theme-color" content="#00463c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="材料検査">
+<style>
+:root{color-scheme:light;--g:#00463c;--g2:#0b5c50;--lime:#e6f5c8;--co:#d9452e;--bg:#f3f5f2;--ink:#13201d;--line:#d3dbd7;--mut:#5b6b66}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Yu Gothic UI","Hiragino Sans","Meiryo",sans-serif}
+.bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--g);color:#fff}
+.bar h1{flex:1;font-size:17px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar button{background:transparent;color:#fff;border:1px solid #ffffff70}
+main{max-width:1000px;margin:0 auto;padding:16px 12px 90px}
+button,.btn{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #7fb069;outline-offset:1px}
+button.pri{background:var(--g);color:#fff;border-color:var(--g)}
+button.dng{color:var(--co);border-color:#efc2ba}
+button.sm{min-height:36px;padding:4px 10px;font-size:14px}
+input,textarea,select{font:inherit;font-size:16px;width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+textarea{min-height:64px;resize:vertical}
+label{display:block;font-size:14px;color:var(--mut);margin:8px 0}
+label input,label textarea{margin-top:4px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+h2{font-size:18px;margin:4px 0 12px}
+.lead{background:var(--g);color:#fff;border-radius:14px;padding:22px 18px;margin-bottom:16px}
+.lead h2{font-size:26px;line-height:1.15;margin:0 0 6px}
+.lead p{margin:0;color:var(--lime)}
+.lead .card{margin:16px 0 0;color:var(--ink)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 12px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.row.end{justify-content:flex-end}
+.list{display:grid;gap:8px}
+.item{display:flex;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.item .main{flex:1;text-align:left;border:0;padding:4px;background:none;display:block}
+.item .main b{font-size:17px}
+.sub{font-size:13px;color:var(--mut)}
+.mats{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.mats button{text-align:left;padding:14px;min-height:96px;display:block}
+.mats b{display:block;font-size:17px;color:var(--g)}
+.badge{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--lime);color:var(--g);margin:4px 4px 0 0}
+.badge.ng{background:#fde3de;color:#a82a15}
+.badge.none{background:#eef0ef;color:var(--mut)}
+.shead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:end}
+.shead .no{font-size:30px;font-weight:700;color:var(--g);line-height:1}
+.shead .fl{display:grid;grid-template-columns:repeat(2,minmax(0,160px));gap:12px;grid-column:1/-1}
+.strip{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.strip button{min-height:40px;padding:0;font-size:14px}
+.strip .ok{background:var(--lime);border-color:#b5d68a}
+.strip .ng{background:#fde3de;border-color:#eea395;color:#a82a15;font-weight:700}
+.strip .part{background:#fff6cc;border-color:#e8d27a}
+.strip .cur{outline:3px solid var(--g);outline-offset:1px;font-weight:700}
+.legend{font-size:13px;color:var(--mut);margin:8px 0 0}
+.ph{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.pnum{font-size:30px;font-weight:700;color:var(--g)}
+.pnum small{font-size:15px;color:var(--mut);font-weight:400}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 14px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.it b{font-size:16px}
+.it p{margin:2px 0 0;font-size:13px;color:var(--mut);white-space:pre-line}
+.tg{display:flex;gap:6px}
+.tg button{width:96px;font-size:16px;font-weight:700;white-space:nowrap}
+.tg .o.on{background:var(--g);color:#fff;border-color:var(--g)}
+.tg .x.on{background:var(--co);color:#fff;border-color:var(--co)}
+.nav{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.nav button{flex:1}
+.nav .pri{flex:2}
+.scroll{overflow-x:auto}
+table.grid{border-collapse:collapse;font-size:13px}
+.grid th,.grid td{border:1px solid var(--line);padding:4px 6px;text-align:center;white-space:nowrap}
+.grid tbody th{text-align:left;position:sticky;left:0;background:#fff;font-weight:600}
+.grid td{cursor:pointer;min-width:28px}
+.grid td.x{color:var(--co);font-weight:700}
+.grid td.o{color:var(--g)}
+.grid .cur{background:var(--lime)}
+.grid td.na{background:#eef0ef;cursor:default}
+.ed{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+.ed .row button{flex:none}
+.note{font-size:13px;color:var(--mut)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#13201d;color:#fff;padding:10px 18px;border-radius:99px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
+#toast.on{opacity:1}
+@media(max-width:560px){.it{grid-template-columns:1fr}.tg button{flex:1;width:auto}.strip button{min-height:36px;font-size:13px}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+#print{display:none}
+/* ===== 印刷（PDF）レイアウト ===== */
+.pg{color:#000;font-family:"Yu Mincho","MS Mincho",serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pg .pt{text-align:center;font-size:18pt;letter-spacing:.3em;font-weight:700;line-height:1.3}
+.pg .pt small{display:block;font-size:11pt;letter-spacing:.1em;font-weight:400}
+.ph2{display:flex;justify-content:space-between;align-items:flex-end;margin:3mm 0 2mm;font-size:10.5pt;gap:8mm}
+.ph2 p{margin:1.2mm 0}
+.ph2 .l p{border-bottom:.3mm solid #000;min-width:140mm}
+.ph2 .l span{display:inline-block;width:22mm}
+.ph2 .r{text-align:right}
+.ph2 .r p{border-bottom:.3mm solid #000;padding-left:6mm}
+.ph2 .pno{font-size:13pt;font-weight:700;border:0!important}
+.pt2{width:100%;border-collapse:collapse;table-layout:fixed;font-size:7.5pt}
+.pt2 th,.pt2 td{border:.25mm solid #000;padding:.5mm;text-align:center;font-weight:400}
+.pt2 col.c1{width:24mm}.pt2 col.c2{width:60mm}
+.pt2 tbody th{font-size:8pt}
+.pt2 td.cr{text-align:left;font-size:6.8pt;line-height:1.3}
+.pt2 tbody tr.ir{height:10.5mm}
+.pt2 td.mk{font-size:10pt}
+.pt2 td.na{background:#e4e4e4}
+.pt2 tr.act td{height:22mm;vertical-align:top}
+.vt{writing-mode:vertical-rl;font-size:6.5pt;margin:0 auto;max-height:21mm;overflow:hidden}
+.pf{font-size:9pt;margin:2mm 0 0}
+@media print{
+ @page{size:A4 landscape;margin:7mm}
+ body{background:#fff}
+ body>*:not(#print){display:none!important}
+ #print{display:block}
+ .pg{break-after:page;page-break-after:always}
+ .pg:last-child{break-after:auto;page-break-after:auto}
+}
+</style>
+</head>
+<body>
+<header class="bar"><button id="back" class="sm" hidden>‹ 戻る</button><h1 id="ttl">材料受入検査</h1><button id="mst" class="sm">材料マスタ</button></header>
+<main id="app"></main>
+<div id="print"></div>
+<div id="toast"></div>
+<script>
+{
+const KEY='zairyoKensa.v1';
+const PER=40; // 1枚(No.)あたりの番号数
+const C1='日本下水道協会「認定標章」の表示があること。もしくは、同等以上の材料とする。';
+const CON=[['ひび割れ','幅が0.1mm以下で長さが部材寸法の1/10以下。'],['角欠け','施工後露出する面で10㎠以下。\n施工後露出しない面で20㎠以下。'],['ねじれ・そり','施工後支障となるもの。\n施工後露出面で5mm以下。'],['気泡','施工後露出面で径15mm以下で深さ5mm以下。施工後露出しない面で径15mm以下で深さ10mm以下。10cm×10cmあたり径10～14mmのものが5個以下。'],['ペースト漏れ','施工後露出する面で幅15mm以下で部材寸法の1/5以下。施工後露出しない面で幅20mm以下で部材寸法の1/3以下。']];
+const PVC=[['認定標章',C1],['有害な傷','管の強さ、水密性及び耐久性に悪影響を及ぼす傷があってはならない。（かすり傷程度のものは差し支えない）'],['滑らかさ','明らかに凸凹がないこと。'],['割れ','割れがないこと。'],['ねじれ','著しいねじれがないこと。'],['管の断面形状','管の断面は、実用的に真円で、その両端面は管軸に対して直角でなければならない。'],['実用上の真っすぐ','実用上、真っすぐであること。']];
+const SMH=[['認定標章',C1],['有害な傷','マンホールの強さ、水密性及び耐久性に悪影響を及ぼす傷があってはならない。（かすり傷程度のものは差し支えない）'],['滑らかさ','明らかに凸凹がないこと。'],['割れ','割れがないこと。'],['ねじれ','著しいねじれがないこと。']];
+const DEF=[
+ ['開削塩ビ','管渠材料（下水道用硬質塩化ビニル管）',PVC],
+ ['推進塩ビ','管渠材料（下水道推進工法用硬質塩化ビニル管）',PVC],
+ ['推進HP','管渠材料（下水道推進工法用鉄筋コンクリート管）',[['認定標章',C1],['管軸方向のひび割れ','管の長さ方向で管長の1/4以上(短管及び異形管の場合は1/3以上)にわたるひび割れがないこと。ただし、管長の1/4以下であっても管長の1/10程度のひび割れが複数あってはならない。ここで、ひび割れとは、乾燥収縮に伴い、ごく表面上に発生するひび割れを含むものであり、直線性のものを指す。また、かめの甲状のひび割れは差し支えない。'],['管周方向のひび割れ','管周の方向で、管周の1/10以上にわたるひび割れがないこと。'],['管端面の欠損','管端面の平面積の3%以上が欠損していないこと。ただし、シール材に係る部分についての欠損はないこと。']]],
+ ['推進鋼管','管渠材料（鋼管）',[['認定標章',C1],['実用的にまっすぐ','実用的にまっすぐであること。'],['両端は管に対して直角','実用的に両端面は管軸に対して直角であること。'],['有害な欠陥','はなはだしい接合部の目違い、アンダーカット、溶接ビートの不整がないこと。'],['仕上げ良好','鋼面が平滑に仕上がっていること。']]],
+ ['組立MH','管渠材料（組立マンホール側塊）',[['認定標章',C1],['有害な傷','側塊は、強度や耐久性に悪影響を及ぼす傷がないこと。'],['滑らかさ','側塊には、粗骨材が突き出していたり、抜け出した跡がなく、仕上面が極度に凸凹になっていないこと。'],['端面の欠損','側塊の端面は、その面積の3％以上が欠損していないこと。'],['端面の形状','側塊の端面は平滑であり、側塊の軸方向に対して、実用上支障のない直角であること。'],['製造年月日','製造の翌日から14日以上']]],
+ ['組立MH鉄蓋','管渠材料（下水道用鋳鉄製マンホールふた）',[['認定標章',C1],['有害な傷','有害なきずがなく、外観がよいこと。']]],
+ ['組立MH足掛け金物','管渠材料（マンホール足掛け金物）',[['外観','被覆材は有害な割れ、破損等がないこと。']]],
+ ['小型MH','管渠材料（下水道用塩化ビニル製小型マンホール）',SMH],
+ ['ます防護蓋','管渠材料（下水道用鋳鉄製防護ふた）',[['認定標章',C1],['有害な傷','有害なきずがなく、外観がよいこと。']]],
+ ['汚水桝','管渠材料（下水道用塩化ビニル製ます）',SMH],
+ ['側溝','落ちふた式U形側溝',CON],
+ ['歩車道','SEブロック',CON]
+];
+const $=s=>document.querySelector(s);
+const app=$('#app');
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmtD=s=>{if(!s)return '';const [y,m,d]=s.split('-');return `${y}年${+m}月${+d}日`};
+const mark=v=>v==='o'?'○':v==='x'?'×':'';
+
+function defaults(){return DEF.map(m=>({id:uid(),name:m[0],type:m[1],items:m[2].map(i=>({id:uid(),name:i[0],crit:i[1]}))}))}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&Array.isArray(d.materials)&&Array.isArray(d.projects))return d}catch(e){}return {materials:defaults(),projects:[]}}
+let S=load();
+let saveWarned=false;
+function save(){const p=P();if(p)p.updated=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!saveWarned){saveWarned=true;alert('ブラウザへの保存に失敗しました。「ファイルに保存」でバックアップしてください。\n'+e.message)}}}
+
+let V={v:'home'};
+const P=()=>S.projects.find(p=>p.id===V.pid);
+const M=id=>S.materials.find(m=>m.id===id);
+const SH=()=>P()?.sheets.find(s=>s.id===V.sid);
+const sheetsOf=(p,mid)=>p.sheets.filter(s=>s.mid===mid).sort((a,b)=>a.no-b.no);
+
+function stat(s){let done=0,ng=0,part=0;for(let i=1;i<=s.count;i++){const r=s.res[i]||{};const vals=s.items.map(it=>r[it.id]);if(vals.every(v=>v))done++;else if(vals.some(v=>v))part++;if(vals.includes('x'))ng++}return{done,ng,part}}
+function pieceState(s,n){const r=s.res[n]||{};const vals=s.items.map(it=>r[it.id]);if(vals.includes('x'))return 'ng';if(vals.length&&vals.every(v=>v))return 'ok';if(vals.some(v=>v))return 'part';return ''}
+
+function newSheet(p,mid,count,tpl){
+ const m=M(mid)||tpl;const sib=sheetsOf(p,mid);
+ const s={id:uid(),mid,no:sib.length?sib[sib.length-1].no+1:1,count:count||PER,name:m.name,type:m.type,items:clone(m.items),res:{},act:{}};
+ p.sheets.push(s);return s;
+}
+
+let toastT;
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),1800)}
+
+function go(v,x){if(v==='master'&&V.v!=='master'&&V.v!=='medit')x={...x,from:{...V}};V={...V,...x,v};render();window.scrollTo(0,0)}
+
+/* ===== 画面 ===== */
+function home(){
+ const ps=[...S.projects].sort((a,b)=>(b.updated||0)-(a.updated||0));
+ return `<section class="lead"><h2>材料受入検査<br>（外観・形状検査）</h2><p>工事名と点検担当者を登録して、点検する材料を選んでください。</p>
+ <div class="card"><h2>新しい工事を登録</h2><div class="two"><label>工事名<input id="pn" placeholder="例：〇〇線その１工事"></label><label>点検担当者<input id="pi" placeholder="例：山田 太郎"></label></div>
+ <div class="row end"><button class="pri" data-a="addProj">登録して開始</button></div></div></section>
+ <section class="card"><h2>保存済みの工事</h2>${ps.length?`<div class="list">${ps.map(p=>{const n=p.sheets.reduce((a,s)=>a+stat(s).done,0);return `<div class="item"><button class="main" data-a="openProj" data-id="${p.id}"><b>${esc(p.name)}</b><div class="sub">担当：${esc(p.insp)}　／　点検済 ${n}　／　更新 ${new Date(p.updated||p.created).toLocaleString('ja-JP')}</div></button><button class="sm dng" data-a="delProj" data-id="${p.id}">削除</button></div>`}).join('')}</div>`:'<p class="note">まだ工事が登録されていません。</p>'}</section>
+ <section class="card"><h2>データの保存・読み込み</h2><p class="note">データはこのブラウザ内に自動保存されます。別のPC・タブレットへ移すときや、バックアップを残すときはファイルに保存してください。</p><p class="note">スマホでは、ブラウザのメニューから「ホーム画面に追加」して使うと、データが消えにくく、電波のない現場でも開けます。</p>
+ <div class="row"><button data-a="expAll">全データをファイルに保存</button><label class="btn" style="margin:0">ファイルから読み込み<input type="file" id="imp" accept=".json,application/json" hidden></label></div></section>`;
+}
+function proj(){
+ const p=P();
+ const mids=[...S.materials.map(m=>m.id),...new Set(p.sheets.map(s=>s.mid).filter(id=>!M(id)))];
+ return `<section class="card"><div class="two"><label>工事名<input data-f="pname" value="${esc(p.name)}"></label><label>点検担当者<input data-f="pinsp" value="${esc(p.insp)}"></label></div></section>
+ <h2>点検する材料を選択</h2><div class="mats">${mids.map(id=>{const m=M(id)||p.sheets.find(s=>s.mid===id);const ss=sheetsOf(p,id);const st=ss.map(stat);const done=st.reduce((a,x)=>a+x.done,0),ng=st.reduce((a,x)=>a+x.ng,0);
+  return `<button data-a="openMat" data-id="${id}"><b>${esc(m.name)}</b><span class="sub">${esc(m.type)}</span><br>${ss.length?`<span class="badge">No.1〜${ss[ss.length-1].no}</span><span class="badge">点検済 ${done}</span>${ng?`<span class="badge ng">不良 ${ng}</span>`:''}`:'<span class="badge none">未点検</span>'}</button>`}).join('')}</div>
+ <section class="card" style="margin-top:16px"><h2>出力・保存</h2><div class="row"><button class="pri" data-a="pdf" data-k="proj">この工事の全点検簿をPDF出力</button><button data-a="expProj">この工事をファイルに保存</button></div></section>`;
+}
+function mat(){
+ const p=P();const ss=sheetsOf(p,V.mid);const m=M(V.mid)||ss[0];
+ return `<section class="card"><div class="sub">材料種別</div><h2 style="margin-bottom:4px">${esc(m.type)}</h2><div class="sub">${esc(m.name)}　／　点検項目 ${(ss.length?ss[ss.length-1]:m).items.length}項目　／　1枚（No.）につき${PER}番まで</div></section>
+ <section class="card"><h2>点検簿（No.）</h2>${ss.length?`<div class="list">${ss.map(s=>{const st=stat(s);return `<div class="item"><button class="main" data-a="openSheet" data-id="${s.id}"><b>No.${s.no}</b>　<span class="sub">番号 1〜${s.count}</span><br><span class="badge">点検済 ${st.done}/${s.count}</span>${st.ng?`<span class="badge ng">不良 ${st.ng}</span>`:''}</button><button class="sm dng" data-a="delSheet" data-id="${s.id}">削除</button></div>`}).join('')}</div>`:'<p class="note">まだ点検簿がありません。「点検を開始」で No.1 を作成します。</p>'}
+ <div class="row" style="margin-top:12px"><button class="pri" data-a="addSheet">${ss.length?`＋ No.${ss[ss.length-1].no+1} を追加`:'点検を開始（No.1 を作成）'}</button></div>
+ <div class="ed"><label>入荷数量からまとめて作成（${PER}本ごとに No. を自動で分けます）<div class="row"><input id="bn" type="number" min="1" inputmode="numeric" style="max-width:160px" placeholder="例：120"><button data-a="bulk">作成</button></div></label></div></section>
+ ${ss.length?`<div class="row"><button data-a="pdf" data-k="mat">この材料の点検簿をPDF出力（全No.）</button></div>`:''}`;
+}
+function sheet(){
+ const p=P(),s=SH();const n=V.piece=Math.min(Math.max(1,V.piece||1),s.count);const r=s.res[n]||{};const st=stat(s);
+ const nums=[...Array(s.count)].map((_,i)=>i+1);
+ return `<section class="card"><div class="shead"><div><div class="sub">材料種別</div><b>${esc(s.type)}</b></div><div class="no">No.${s.no}</div>
+ <div class="fl"><label>この No. の数量（1〜${PER}）<input type="number" min="1" max="${PER}" inputmode="numeric" data-f="scount" value="${s.count}"></label></div></div></section>
+ <section class="card"><div class="ph" style="margin-bottom:10px"><b>番号を選択</b><span class="sub">点検済 ${st.done}/${s.count}${st.ng?`　不良 ${st.ng}`:''}</span></div>
+ <div class="strip">${nums.map(i=>`<button class="${pieceState(s,i)}${i===n?' cur':''}" data-a="piece" data-n="${i}" aria-label="番号${i}">${i}</button>`).join('')}</div>
+ <p class="legend">緑＝良好　赤＝不良あり　黄＝点検途中　白＝未点検</p></section>
+ <section class="card"><div class="ph"><div class="pnum">番号 ${n} <small>/ ${s.count}（No.${s.no}）</small></div><button class="pri" data-a="allok">すべて良好 ○ で次へ ›</button></div>
+ ${s.items.map(it=>`<div class="it"><div><b>${esc(it.name)}</b><p>${esc(it.crit)}</p></div><div class="tg" role="group" aria-label="${esc(it.name)}"><button class="o${r[it.id]==='o'?' on':''}" data-a="set" data-it="${it.id}" data-v="o" aria-pressed="${r[it.id]==='o'}">○ 良好</button><button class="x${r[it.id]==='x'?' on':''}" data-a="set" data-it="${it.id}" data-v="x" aria-pressed="${r[it.id]==='x'}">× 不良</button></div></div>`).join('')}
+ <label>処置（不良があった場合）<input id="act" data-f="act" value="${esc((s.act||{})[n]||'')}" placeholder="例：返品、交換"></label>
+ <div class="nav"><button data-a="prev" ${n===1&&s.no===1?'disabled':''}>‹ 前の番号</button><button class="pri" data-a="next">次の番号 ›</button></div></section>
+ <section class="card"><h2>一覧表（No.${s.no}）</h2><div class="scroll"><table class="grid"><thead><tr><th>検査項目</th>${[...Array(PER)].map((_,i)=>`<th>${i+1}</th>`).join('')}</tr></thead><tbody>
+ ${s.items.map(it=>`<tr><th>${esc(it.name)}</th>${[...Array(PER)].map((_,i)=>{const k=i+1;if(k>s.count)return '<td class="na"></td>';const v=(s.res[k]||{})[it.id];return `<td class="${v||''}${k===n?' cur':''}" data-a="piece" data-n="${k}">${mark(v)}</td>`}).join('')}</tr>`).join('')}
+ </tbody></table></div></section>
+ <div class="row"><button data-a="fillok">未点検の欄をすべて ○ にする</button><button data-a="pdf" data-k="sheet">この No. をPDF出力</button><button data-a="pdf" data-k="mat">この材料の全No.をPDF出力</button></div>`;
+}
+function master(){
+ return `<section class="card"><div class="ph"><h2 style="margin:0">材料マスタ</h2><button class="pri" data-a="newMat">＋ 新しい材料を登録</button></div>
+ <p class="note">点検する材料と、点検項目・判定基準を管理します。変更内容は、これから作成する点検簿（No.）から反映されます（作成済みの点検簿はそのまま残ります）。</p>
+ <div class="list">${S.materials.map((m,i)=>`<div class="item"><button class="main" data-a="editMat" data-id="${m.id}"><b>${esc(m.name)}</b><div class="sub">${esc(m.type)}　／　${m.items.length}項目</div></button><button class="sm" data-a="mvMat" data-i="${i}" data-d="-1" aria-label="上へ" ${i?'':'disabled'}>↑</button><button class="sm" data-a="mvMat" data-i="${i}" data-d="1" aria-label="下へ" ${i<S.materials.length-1?'':'disabled'}>↓</button><button class="sm dng" data-a="delMat" data-id="${m.id}">削除</button></div>`).join('')}</div>
+ <div class="row" style="margin-top:12px"><button class="dng" data-a="resetMat">初期の12材料を追加し直す</button></div></section>`;
+}
+function medit(){
+ const d=V.d;
+ return `<section class="card"><h2>${V.isNew?'新しい材料を登録':'材料を編集'}</h2>
+ <div class="two"><label>材料名（一覧に表示する短い名前）<input data-f="mname" value="${esc(d.name)}" placeholder="例：開削塩ビ"></label><label>材料種別（点検簿に印字）<input data-f="mtype" value="${esc(d.type)}" placeholder="例：管渠材料（下水道用硬質塩化ビニル管）"></label></div>
+ <h2 style="margin-top:12px">点検項目と判定基準</h2>
+ ${d.items.map((it,i)=>`<div class="ed"><div class="row"><b style="flex:1">項目 ${i+1}</b><button class="sm" data-a="upItem" data-i="${i}" ${i?'':'disabled'} aria-label="上へ">↑</button><button class="sm" data-a="dnItem" data-i="${i}" ${i<d.items.length-1?'':'disabled'} aria-label="下へ">↓</button><button class="sm dng" data-a="delItem" data-i="${i}">削除</button></div>
+ <label>検査項目<input data-f="iname" data-i="${i}" value="${esc(it.name)}"></label><label>判定基準<textarea data-f="icrit" data-i="${i}">${esc(it.crit)}</textarea></label></div>`).join('')}
+ <div class="row" style="margin-top:12px"><button data-a="addItem">＋ 点検項目を追加</button></div>
+ <div class="row end" style="margin-top:16px"><button data-a="cancelMat">キャンセル</button><button class="pri" data-a="saveMat">保存する</button></div></section>`;
+}
+
+const TITLES={home:()=>'材料受入検査',proj:()=>P().name,mat:()=>(M(V.mid)||sheetsOf(P(),V.mid)[0]||{}).name||'材料',sheet:()=>`${SH().name}　No.${SH().no}`,master:()=>'材料マスタ',medit:()=>'材料の登録・編集'};
+function render(){
+ if((V.v==='proj'||V.v==='mat')&&!P())V={v:'home'};
+ if(V.v==='sheet'&&!SH())V={...V,v:P()?'mat':'home'};
+ app.innerHTML={home,proj,mat,sheet,master,medit}[V.v]();
+ $('#back').hidden=V.v==='home';
+ $('#mst').hidden=V.v==='master'||V.v==='medit';
+ $('#ttl').textContent=TITLES[V.v]();
+ document.title=V.v==='home'?'材料受入検査（外観・形状検査）':TITLES[V.v]()+'｜材料受入検査';
+}
+function back(){
+ if(V.v==='medit'){if(dirty()&&!confirm('編集内容を保存せずに戻りますか？'))return;go('master');return}
+ if(V.v==='master'){const f=V.from||{v:'home'};V={...f};render();window.scrollTo(0,0);return}
+ go({proj:'home',mat:'proj',sheet:'mat'}[V.v]||'home');
+}
+const dirty=()=>V.d&&JSON.stringify(V.d)!==V.d0;
+
+/* ===== PDF（印刷） ===== */
+function pageHTML(p,s){
+ const nums=[...Array(PER)].map((_,i)=>i+1);
+ return `<section class="pg"><div class="pt">材料受入検査<small>（外観・形状検査）</small></div>
+ <div class="ph2"><div class="l"><p><span>工事名</span>${esc(p.name)}</p><p><span>材料種別</span>${esc(s.type)}</p></div>
+ <div class="r"><p class="pno">No.${s.no}</p><p>検査担当者　${esc(p.insp)}</p></div></div>
+ <table class="pt2"><colgroup><col class="c1"><col class="c2">${nums.map(()=>'<col>').join('')}</colgroup>
+ <thead><tr><th rowspan="2">検査項目</th><th rowspan="2">判定基準</th><th colspan="${PER}">番　　　号</th></tr><tr>${nums.map(n=>`<th>${n}</th>`).join('')}</tr></thead>
+ <tbody>${s.items.map(it=>`<tr class="ir"><th>${esc(it.name)}</th><td class="cr">${esc(it.crit).replace(/\n/g,'<br>')}</td>${nums.map(n=>n>s.count?'<td class="na"></td>':`<td class="mk">${mark((s.res[n]||{})[it.id])}</td>`).join('')}</tr>`).join('')}
+ <tr class="act"><th colspan="2">処　置</th>${nums.map(n=>n>s.count?'<td class="na"></td>':`<td><div class="vt">${esc((s.act||{})[n]||'')}</div></td>`).join('')}</tr></tbody></table>
+ <p class="pf">検査結果については、良好は○、不良は×とする。</p></section>`;
+}
+function doPrint(list,label){
+ if(!list.length){toast('出力する点検簿がありません');return}
+ $('#print').innerHTML=list.map(s=>pageHTML(P(),s)).join('');
+ const old=document.title;document.title=label.replace(/[\\/:*?"<>|]/g,'_');
+ setTimeout(()=>{window.print();document.title=old},60);
+}
+
+/* ===== ファイル保存・読み込み ===== */
+function download(obj,name){
+ const b=new Blob([JSON.stringify(obj,null,1)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name.replace(/[\\/:*?"<>|]/g,'_');document.body.appendChild(a);a.click();
+ setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+}
+function importData(d){
+ if(!d||!Array.isArray(d.projects))throw new Error('このアプリのデータではありません');
+ let np=0,nm=0;
+ for(const m of d.materials||[]){if(!S.materials.some(x=>x.id===m.id)){S.materials.push(m);nm++}}
+ for(const p of d.projects){const i=S.projects.findIndex(x=>x.id===p.id);if(i>=0){if(!confirm(`「${p.name}」はすでにあります。読み込んだ内容で上書きしますか？`))continue;S.projects[i]=p}else S.projects.push(p);np++}
+ save();render();toast(`工事 ${np}件・材料 ${nm}件を読み込みました`);
+}
+
+/* ===== 操作 ===== */
+const A={
+ addProj(){const name=$('#pn').value.trim(),insp=$('#pi').value.trim();if(!name){toast('工事名を入力してください');$('#pn').focus();return}if(!insp){toast('点検担当者を入力してください');$('#pi').focus();return}
+  const p={id:uid(),name,insp,created:Date.now(),updated:Date.now(),sheets:[]};S.projects.push(p);V.pid=p.id;save();go('proj',{pid:p.id})},
+ openProj:d=>go('proj',{pid:d.id}),
+ delProj(d){const p=S.projects.find(x=>x.id===d.id);if(!confirm(`工事「${p.name}」と、その点検記録をすべて削除します。元に戻せません。よろしいですか？`))return;S.projects=S.projects.filter(x=>x!==p);save();render()},
+ expAll(){download(S,`材料受入検査_全データ_${today()}.json`)},
+ expProj(){const p=P();download({materials:S.materials,projects:[p]},`材料受入検査_${p.name}_${today()}.json`)},
+ openMat:d=>go('mat',{mid:d.id}),
+ addSheet(){const p=P();const s=newSheet(p,V.mid,PER,sheetsOf(p,V.mid).slice(-1)[0]);save();go('sheet',{sid:s.id,piece:1});toast(`No.${s.no} を作成しました`)},
+ bulk(){const n=parseInt($('#bn').value,10);if(!(n>0)){toast('数量を入力してください');return}const p=P();const k=Math.ceil(n/PER);
+  if(k>1&&!confirm(`${n}本 → No. を${k}枚作成します（${PER}本ごと）。よろしいですか？`))return;
+  const tpl=sheetsOf(p,V.mid).slice(-1)[0];let first;for(let i=0;i<k;i++){const s=newSheet(p,V.mid,i===k-1?(n-PER*(k-1)):PER,tpl);first=first||s}save();render();toast(`No.${first.no}〜No.${first.no+k-1} を作成しました`)},
+ openSheet:d=>go('sheet',{sid:d.id,piece:firstOpen(P().sheets.find(s=>s.id===d.id))}),
+ delSheet(d){const p=P();const s=p.sheets.find(x=>x.id===d.id);if(!confirm(`No.${s.no} の点検記録を削除します。元に戻せません。よろしいですか？\n（後ろの No. は番号を詰めます）`))return;p.sheets=p.sheets.filter(x=>x!==s);sheetsOf(p,V.mid).forEach((x,i)=>x.no=i+1);save();render()},
+ piece(d){V.piece=+d.n;render()},
+ set(d){const s=SH(),n=V.piece;const r=s.res[n]=s.res[n]||{};r[d.it]=r[d.it]===d.v?undefined:d.v;if(!r[d.it])delete r[d.it];save();keep(render)},
+ allok(){const s=SH(),n=V.piece;const r=s.res[n]=s.res[n]||{};s.items.forEach(it=>r[it.id]='o');save();A.next()},
+ prev(){const s=SH();if(V.piece>1){V.piece--;keep(render);return}const pr=sheetsOf(P(),s.mid).find(x=>x.no===s.no-1);if(pr){V.sid=pr.id;V.piece=pr.count;render();toast(`No.${pr.no} に戻りました`)}},
+ next(){const s=SH();if(V.piece<s.count){V.piece++;keep(render);return}
+  const p=P();const sib=sheetsOf(p,s.mid).find(x=>x.no===s.no+1);
+  if(sib){V.sid=sib.id;V.piece=1;render();window.scrollTo(0,0);toast(`No.${sib.no} に進みました`);return}
+  if(s.count<PER){render();toast(`No.${s.no} の最後の番号です`);return}
+  if(confirm(`No.${s.no} の最後（${PER}番）です。\nNo.${s.no+1} を作成して、番号1から続けますか？`)){const ns=newSheet(p,s.mid,PER,s);V.sid=ns.id;V.piece=1;save();render();window.scrollTo(0,0);toast(`No.${ns.no} を作成しました`)}else render()},
+ fillok(){const s=SH();if(!confirm(`No.${s.no} の番号1〜${s.count}で、まだ入力していない欄をすべて ○（良好）にします。よろしいですか？`))return;
+  for(let i=1;i<=s.count;i++){const r=s.res[i]=s.res[i]||{};s.items.forEach(it=>{if(!r[it.id])r[it.id]='o'})}save();render();toast('未点検の欄を ○ にしました')},
+ pdf(d){const p=P();let list,label;
+  if(d.k==='sheet'){const s=SH();list=[s];label=`材料受入検査_${p.name}_${s.name}_No${s.no}`}
+  else if(d.k==='mat'){const mid=V.v==='sheet'?SH().mid:V.mid;list=sheetsOf(p,mid);label=`材料受入検査_${p.name}_${(list[0]||{}).name||''}`}
+  else{const order=S.materials.map(m=>m.id);list=[...p.sheets].sort((a,b)=>((order.indexOf(a.mid)+1||999)-(order.indexOf(b.mid)+1||999))||a.no-b.no);label=`材料受入検査_${p.name}`}
+  doPrint(list,label)},
+ newMat(){V.d={id:uid(),name:'',type:'',items:[{id:uid(),name:'',crit:''}]};V.d0=JSON.stringify(V.d);V.isNew=true;go('medit')},
+ editMat(d){V.d=clone(M(d.id));V.d0=JSON.stringify(V.d);V.isNew=false;go('medit')},
+ delMat(d){const m=M(d.id);if(!confirm(`材料「${m.name}」をマスタから削除します。\n（作成済みの点検簿は残ります）よろしいですか？`))return;S.materials=S.materials.filter(x=>x!==m);save();render()},
+ mvMat(d){const i=+d.i,j=i+ +d.d;const a=S.materials;[a[i],a[j]]=[a[j],a[i]];save();render()},
+ resetMat(){if(!confirm('エクセル点検簿の12材料を、マスタの末尾に追加します。（既存の材料は消えません）よろしいですか？'))return;S.materials.push(...defaults());save();render();toast('12材料を追加しました')},
+ addItem(){V.d.items.push({id:uid(),name:'',crit:''});render();const t=app.querySelectorAll('[data-f="iname"]');t[t.length-1]?.focus()},
+ upItem(d){const i=+d.i,a=V.d.items;[a[i-1],a[i]]=[a[i],a[i-1]];render()},
+ dnItem(d){const i=+d.i,a=V.d.items;[a[i+1],a[i]]=[a[i],a[i+1]];render()},
+ delItem(d){V.d.items.splice(+d.i,1);render()},
+ cancelMat(){V.d=null;go('master')},
+ saveMat(){const d=V.d;d.name=d.name.trim();d.type=d.type.trim();d.items=d.items.map(it=>({...it,name:it.name.trim(),crit:it.crit.trim()})).filter(it=>it.name||it.crit);
+  if(!d.name){toast('材料名を入力してください');return}if(!d.type)d.type=d.name;if(!d.items.length){toast('点検項目を1つ以上入力してください');return}
+  if(d.items.some(it=>!it.name)){toast('検査項目名が空欄の行があります');render();return}
+  const i=S.materials.findIndex(m=>m.id===d.id);if(i>=0)S.materials[i]=d;else S.materials.push(d);save();V.d=null;go('master');toast('材料マスタを保存しました')}
+};
+function firstOpen(s){for(let i=1;i<=s.count;i++)if(pieceState(s,i)!=='ok'&&pieceState(s,i)!=='ng')return i;return 1}
+function keep(fn){const y=window.scrollY;fn();window.scrollTo(0,y)}
+
+const F={
+ pname(e){P().name=e.value.trim()||P().name;save();$('#ttl').textContent=P().name},
+ pinsp(e){P().insp=e.value.trim();save()},
+ scount(e){const s=SH();let n=parseInt(e.value,10);if(!(n>=1))n=1;if(n>PER)n=PER;s.count=n;save();keep(render)},
+ act(e){const s=SH();s.act=s.act||{};if(e.value.trim())s.act[V.piece]=e.value;else delete s.act[V.piece];save()},
+ mname(e){V.d.name=e.value},mtype(e){V.d.type=e.value},
+ iname(e){V.d.items[+e.dataset.i].name=e.value},icrit(e){V.d.items[+e.dataset.i].crit=e.value}
+};
+app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;A[b.dataset.a]?.(b.dataset,b)});
+app.addEventListener('input',e=>{const f=e.target.dataset.f;if(f&&f!=='scount'&&F[f])F[f](e.target)});
+app.addEventListener('change',e=>{if(e.target.dataset.f==='scount')F.scount(e.target);
+ if(e.target.id==='imp'){const f=e.target.files[0];if(!f)return;f.text().then(t=>importData(JSON.parse(t))).catch(err=>alert('読み込めませんでした：'+err.message));e.target.value=''}});
+app.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.target.id==='pn'||e.target.id==='pi'))A.addProj();if(e.key==='Enter'&&e.target.id==='bn')A.bulk()});
+$('#back').addEventListener('click',back);
+$('#mst').addEventListener('click',()=>go('master'));
+addEventListener('beforeunload',e=>{if(V.v==='medit'&&dirty()){e.preventDefault();e.returnValue=''}});
+render();
+// スマホでブラウザがデータを勝手に消さないよう、保存の継続をお願いする
+try{navigator.storage?.persist?.()}catch(e){}
+// オフライン対応（Webで公開したときだけ動く）
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
