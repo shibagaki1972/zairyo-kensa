@@ -85,43 +85,16 @@ table.grid{border-collapse:collapse;font-size:13px}
 #toast.on{opacity:1}
 @media(max-width:560px){.it{grid-template-columns:1fr}.tg button{flex:1;width:auto}.strip button{min-height:36px;font-size:13px}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
-#print{display:none}
-/* ===== 印刷（PDF）レイアウト ===== */
-.pg{color:#000;font-family:"Yu Mincho","MS Mincho",serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-.pg .pt{text-align:center;font-size:18pt;letter-spacing:.3em;font-weight:700;line-height:1.3}
-.pg .pt small{display:block;font-size:11pt;letter-spacing:.1em;font-weight:400}
-.ph2{display:flex;justify-content:space-between;align-items:flex-end;margin:3mm 0 2mm;font-size:10.5pt;gap:8mm}
-.ph2 p{margin:1.2mm 0}
-.ph2 .l p{border-bottom:.3mm solid #000;min-width:140mm}
-.ph2 .l span{display:inline-block;width:22mm}
-.ph2 .r{text-align:right}
-.ph2 .r p{border-bottom:.3mm solid #000;padding-left:6mm}
-.ph2 .pno{font-size:13pt;font-weight:700;border:0!important}
-.pt2{width:100%;border-collapse:collapse;table-layout:fixed;font-size:7.5pt}
-.pt2 th,.pt2 td{border:.25mm solid #000;padding:.5mm;text-align:center;font-weight:400}
-.pt2 col.c1{width:24mm}.pt2 col.c2{width:60mm}
-.pt2 tbody th{font-size:8pt}
-.pt2 td.cr{text-align:left;font-size:6.8pt;line-height:1.3}
-.pt2 tbody tr.ir{height:10.5mm}
-.pt2 td.mk{font-size:10pt}
-.pt2 td.na{background:#e4e4e4}
-.pt2 tr.act td{height:22mm;vertical-align:top}
-.vt{writing-mode:vertical-rl;font-size:6.5pt;margin:0 auto;max-height:21mm;overflow:hidden}
-.pf{font-size:9pt;margin:2mm 0 0}
-@media print{
- @page{size:A4 landscape;margin:7mm}
- body{background:#fff}
- body>*:not(#print){display:none!important}
- #print{display:block}
- .pg{break-after:page;page-break-after:always}
- .pg:last-child{break-after:auto;page-break-after:auto}
-}
+#pdfbox{position:fixed;inset:0;z-index:15;background:#0009;display:flex;align-items:center;justify-content:center;padding:16px}
+#pdfbox[hidden]{display:none}
+#pdfbox .card{width:100%;max-width:420px;margin:0;overflow-wrap:anywhere}
+.btn.pri{background:var(--g);color:#fff;border-color:var(--g);text-decoration:none}
 </style>
 </head>
 <body>
 <header class="bar"><button id="back" class="sm" hidden>‹ 戻る</button><h1 id="ttl">材料受入検査</h1><button id="mst" class="sm">材料マスタ</button></header>
 <main id="app"></main>
-<div id="print"></div>
+<div id="pdfbox" hidden></div>
 <div id="toast"></div>
 <script>
 {
@@ -257,23 +230,114 @@ function back(){
 }
 const dirty=()=>V.d&&JSON.stringify(V.d)!==V.d0;
 
-/* ===== PDF（印刷） ===== */
-function pageHTML(p,s){
- const nums=[...Array(PER)].map((_,i)=>i+1);
- return `<section class="pg"><div class="pt">材料受入検査<small>（外観・形状検査）</small></div>
- <div class="ph2"><div class="l"><p><span>工事名</span>${esc(p.name)}</p><p><span>材料種別</span>${esc(s.type)}</p></div>
- <div class="r"><p class="pno">No.${s.no}</p><p>検査担当者　${esc(p.insp)}</p></div></div>
- <table class="pt2"><colgroup><col class="c1"><col class="c2">${nums.map(()=>'<col>').join('')}</colgroup>
- <thead><tr><th rowspan="2">検査項目</th><th rowspan="2">判定基準</th><th colspan="${PER}">番　　　号</th></tr><tr>${nums.map(n=>`<th>${n}</th>`).join('')}</tr></thead>
- <tbody>${s.items.map(it=>`<tr class="ir"><th>${esc(it.name)}</th><td class="cr">${esc(it.crit).replace(/\n/g,'<br>')}</td>${nums.map(n=>n>s.count?'<td class="na"></td>':`<td class="mk">${mark((s.res[n]||{})[it.id])}</td>`).join('')}</tr>`).join('')}
- <tr class="act"><th colspan="2">処　置</th>${nums.map(n=>n>s.count?'<td class="na"></td>':`<td><div class="vt">${esc((s.act||{})[n]||'')}</div></td>`).join('')}</tr></tbody></table>
- <p class="pf">検査結果については、良好は○、不良は×とする。</p></section>`;
+/* ===== PDF（アプリの中で直接作る。印刷機能・通信は使わない） ===== */
+const PW=297,PH=210,MG=7,DPM=8; // A4横（mm）、余白、1mmあたりの画素数
+const SERIF='"Yu Mincho","Hiragino Mincho ProN","Noto Serif CJK JP","MS Mincho",serif';
+const pt=n=>n*.3528; // pt → mm
+function wrap(c,text,w){
+ const out=[];
+ for(const para of String(text??'').split('\n')){let line='';
+  for(const ch of para){if(line&&c.measureText(line+ch).width>w){
+    if('、。，．）」』・ー々'.includes(ch)){out.push(line+ch);line='';continue}
+    out.push(line);line=ch}else line+=ch}
+  if(line||!para)out.push(line)}
+ return out;
 }
-function doPrint(list,label){
+function drawPage(p,s){
+ const cv=document.createElement('canvas');cv.width=PW*DPM;cv.height=PH*DPM;
+ const c=cv.getContext('2d');if(!c)throw new Error('画像を作れませんでした');
+ c.fillStyle='#fff';c.fillRect(0,0,cv.width,cv.height);
+ const k=DPM,L=MG,R=PW-MG,W=R-L,c1=24,c2=60,cw=(W-c1-c2)/PER;
+ // 以下の寸法はすべて mm。文字は画素単位の大きさで描く
+ const font=(size,bold)=>{c.font=`${bold?'700 ':''}${size*k}px ${SERIF}`};
+ const lines=(t,size,w,bold)=>{font(size,bold);return wrap(c,t,w*k)};
+ const text=(t,x,y,size,al,bold)=>{font(size,bold);c.textAlign=al||'left';c.textBaseline='middle';c.fillText(t,x*k,y*k)};
+ const fit=(t,x,y,size,w,al)=>{font(size);const m=c.measureText(t).width/k;text(t,x,y,m>w?size*w/m:size,al)};
+ const line=(x1,y1,x2,y2,w)=>{c.lineWidth=(w||.25)*k;c.beginPath();c.moveTo(x1*k,y1*k);c.lineTo(x2*k,y2*k);c.stroke()};
+ const fs=pt(6.8),lh=fs*1.3,ns=pt(8),nh=ns*1.3;
+ const rows=s.items.map(it=>{const a=lines(it.name,ns,c1-1.4),b=lines(it.crit,fs,c2-1.4);return{it,a,b,h:Math.max(10.5,a.length*nh+1.4,b.length*lh+1.4)}});
+ const top=41,hh=5,actH=22,bottom=top+hh*2+rows.reduce((t,r)=>t+r.h,0)+actH+7;
+ if(bottom>PH-MG){const f=(PH-MG*2)/(bottom-MG);c.translate((PW*k)*(1-f)/2,MG*k*(1-f));c.scale(f,f)} // 項目が多いときは1枚に収まるよう縮める
+ c.fillStyle='#000';c.strokeStyle='#000';
+ const title=[...'材料受入検査'],ts=pt(18),gap=ts*1.3;title.forEach((ch,i)=>text(ch,PW/2+(i-(title.length-1)/2)*gap,11,ts,'center',true));
+ text('（外観・形状検査）',PW/2,18,pt(11),'center');
+ const hs=pt(10.5);
+ text('工事名',L,28.5,hs);fit(p.name,L+22,28.5,hs,118);line(L,31.5,L+140,31.5,.3);
+ text('材料種別',L,35.5,hs);fit(s.type,L+22,35.5,hs,118);line(L,38.5,L+140,38.5,.3);
+ text(`No.${s.no}`,R,28.5,pt(13),'right',true);
+ fit(`検査担当者　${p.insp}`,R,35.5,hs,80,'right');line(R-80,38.5,R,38.5,.3);
+ const x0=L+c1+c2,cx=n=>x0+(n-1)*cw;let y=top;
+ text('検査項目',L+c1/2,y+hh,ns,'center');text('判定基準',L+c1+c2/2,y+hh,ns,'center');text('番　　　号',(x0+R)/2,y+hh/2,ns,'center');
+ for(let n=1;n<=PER;n++)text(String(n),cx(n)+cw/2,y+hh*1.5,pt(7.5),'center');
+ line(x0,y+hh,R,y+hh);const bodyY=y+=hh*2;
+ const total=rows.reduce((t,r)=>t+r.h,0)+actH;
+ if(s.count<PER){c.fillStyle='#e4e4e4';c.fillRect(cx(s.count+1)*k,y*k,(R-cx(s.count+1))*k,total*k);c.fillStyle='#000'}
+ const ys=[top,bodyY];
+ for(const r of rows){const m=y+r.h/2;
+  r.a.forEach((t,i)=>text(t,L+c1/2,m+(i-(r.a.length-1)/2)*nh,ns,'center'));
+  r.b.forEach((t,i)=>text(t,L+c1+.7,m+(i-(r.b.length-1)/2)*lh,fs));
+  for(let n=1;n<=s.count;n++){const v=(s.res[n]||{})[r.it.id],x=cx(n)+cw/2,q=1.35;
+   if(v==='o'){c.lineWidth=.25*k;c.beginPath();c.arc(x*k,m*k,q*k,0,Math.PI*2);c.stroke()}
+   else if(v==='x'){line(x-q,m-q,x+q,m+q,.4);line(x-q,m+q,x+q,m-q,.4)}}
+  y+=r.h;ys.push(y)}
+ text('処　置',L+(c1+c2)/2,y+actH/2,ns,'center');
+ for(let n=1;n<=s.count;n++){const t=[...String((s.act||{})[n]||'').replace(/\s+/g,' ').trim()];if(!t.length)continue;
+  let z=pt(6.5),per,cols;for(;;z-=.1){per=Math.floor(20.6/(z*1.05));cols=Math.floor((cw-.5)/(z*1.1));if(per*cols>=t.length||z<=1.1)break}
+  const use=Math.ceil(Math.min(t.length,per*cols)/per);if(t.length>per*cols)t.splice(per*cols-1,t.length,'…');
+  t.forEach((ch,i)=>{const x=cx(n)+cw/2+((use-1)/2-Math.floor(i/per))*z*1.1,yy=y+.8+z*1.05*(i%per+.5);
+   if('ー－-―~〜～…（）()「」『』'.includes(ch)){c.save();c.translate(x*k,yy*k);c.rotate(Math.PI/2);text(ch,0,0,z,'center');c.restore()}
+   else if('、。'.includes(ch))text(ch,x+z*.5,yy-z*.5,z,'center');
+   else text(ch,x,yy,z,'center')})}
+ y+=actH;ys.push(y);
+ ys.forEach(v=>line(L,v,R,v));
+ line(L,top,L,y);line(L+c1,top,L+c1,y-actH);line(x0,top,x0,y);
+ for(let n=1;n<=PER;n++)line(n===PER?R:cx(n+1),top+hh,n===PER?R:cx(n+1),y);
+ line(R,top,R,y);
+ text('検査結果については、良好は○、不良は×とする。',L,y+4,pt(9));
+ return cv;
+}
+const jpeg=cv=>new Promise((ok,ng)=>cv.toBlob(b=>{if(!b||b.type!=='image/jpeg'){ng(new Error('画像を作れませんでした'));return}b.arrayBuffer().then(a=>ok(new Uint8Array(a)),ng)},'image/jpeg',.9));
+async function buildPDF(p,list){
+ const enc=new TextEncoder(),parts=[],pos=[];let len=0;
+ const add=d=>{const b=typeof d==='string'?enc.encode(d):d;parts.push(b);len+=b.length};
+ const obj=(n,d)=>{pos[n]=len;add(`${n} 0 obj\n`);d.forEach(add);add('\nendobj\n')};
+ const mm=v=>(v*72/25.4).toFixed(2),n=list.length;
+ add('%PDF-1.4\n');add(new Uint8Array([37,226,227,207,211,10]));
+ obj(1,['<</Type/Catalog/Pages 2 0 R>>']);
+ obj(2,[`<</Type/Pages/Count ${n}/Kids[${list.map((_,i)=>`${3+i*3} 0 R`).join(' ')}]>>`]);
+ for(let i=0;i<n;i++){
+  const cv=drawPage(p,list[i]),img=await jpeg(cv),o=3+i*3,cmd=`q ${mm(PW)} 0 0 ${mm(PH)} 0 0 cm /I Do Q`;
+  obj(o,[`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${mm(PW)} ${mm(PH)}]/Resources<</XObject<</I ${o+2} 0 R>>>>/Contents ${o+1} 0 R>>`]);
+  obj(o+1,[`<</Length ${cmd.length}>>\nstream\n${cmd}\nendstream`]);
+  obj(o+2,[`<</Type/XObject/Subtype/Image/Width ${cv.width}/Height ${cv.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${img.length}>>\nstream\n`,img,'\nendstream']);
+  cv.width=cv.height=0; // スマホのメモリを空ける
+ }
+ const xref=len,size=3+n*3;
+ add(`xref\n0 ${size}\n0000000000 65535 f \n`);for(let i=1;i<size;i++)add(`${String(pos[i]).padStart(10,'0')} 00000 n \n`);
+ add(`trailer\n<</Size ${size}/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF\n`);
+ return new Blob(parts,{type:'application/pdf'});
+}
+let making=false,pdfURL='';
+async function makePDF(list,label){
  if(!list.length){toast('出力する点検簿がありません');return}
- $('#print').innerHTML=list.map(s=>pageHTML(P(),s)).join('');
- const old=document.title;document.title=label.replace(/[\\/:*?"<>|]/g,'_');
- setTimeout(()=>{window.print();document.title=old},60);
+ if(making)return;making=true;toast('PDFを作成しています…');
+ try{
+  await new Promise(r=>setTimeout(r,60));
+  const name=label.replace(/[\\/:*?"<>|\s]+/g,'_')+'.pdf',blob=await buildPDF(P(),list);
+  showPDF(blob,name,list.length);
+ }catch(e){alert('PDFを作成できませんでした：'+(e&&e.message||e))}
+ making=false;
+}
+function showPDF(blob,name,n){
+ if(pdfURL)URL.revokeObjectURL(pdfURL);pdfURL=URL.createObjectURL(blob);
+ const box=$('#pdfbox');let file=null;
+ try{const f=new File([blob],name,{type:'application/pdf'});if(navigator.canShare?.({files:[f]}))file=f}catch(e){}
+ box.innerHTML=`<div class="card" role="dialog" aria-modal="true" aria-labelledby="pdft"><h2 id="pdft">PDFができました（${n}枚）</h2><p class="note">${esc(name)}</p>
+ <div class="list"><a class="btn pri" id="pdfsave" href="${pdfURL}" download="${esc(name)}">この端末に保存</a>${file?'<button id="pdfshare">ほかのアプリに送る・保存する</button>':''}<button id="pdfclose">閉じる</button></div></div>`;
+ box.hidden=false;$('#pdfsave').focus();
+ $('#pdfsave').onclick=()=>toast('「ダウンロード」に保存します');
+ $('#pdfclose').onclick=()=>{box.hidden=true;box.innerHTML=''};
+ if(file)$('#pdfshare').onclick=()=>navigator.share({files:[file]}).catch(e=>{if(e.name!=='AbortError')alert('送れませんでした。「この端末に保存」を使ってください。')});
 }
 
 /* ===== ファイル保存・読み込み ===== */
@@ -307,7 +371,7 @@ const A={
  delSheet(d){const p=P();const s=p.sheets.find(x=>x.id===d.id);if(!confirm(`No.${s.no} の点検記録を削除します。元に戻せません。よろしいですか？\n（後ろの No. は番号を詰めます）`))return;p.sheets=p.sheets.filter(x=>x!==s);sheetsOf(p,V.mid).forEach((x,i)=>x.no=i+1);save();render()},
  piece(d){V.piece=+d.n;render()},
  set(d){const s=SH(),n=V.piece;const r=s.res[n]=s.res[n]||{};r[d.it]=r[d.it]===d.v?undefined:d.v;if(!r[d.it])delete r[d.it];save();keep(render)},
- allok(){const s=SH(),n=V.piece;const r=s.res[n]=s.res[n]||{};s.items.forEach(it=>r[it.id]='o');save();A.next()},
+ allok(){const s=SH(),n=V.piece;const r=s.res[n]=s.res[n]||{};s.items.forEach(it=>{if(!r[it.id])r[it.id]='o'});save();A.next()},
  prev(){const s=SH();if(V.piece>1){V.piece--;keep(render);return}const pr=sheetsOf(P(),s.mid).find(x=>x.no===s.no-1);if(pr){V.sid=pr.id;V.piece=pr.count;render();toast(`No.${pr.no} に戻りました`)}},
  next(){const s=SH();if(V.piece<s.count){V.piece++;keep(render);return}
   const p=P();const sib=sheetsOf(p,s.mid).find(x=>x.no===s.no+1);
@@ -320,7 +384,7 @@ const A={
   if(d.k==='sheet'){const s=SH();list=[s];label=`材料受入検査_${p.name}_${s.name}_No${s.no}`}
   else if(d.k==='mat'){const mid=V.v==='sheet'?SH().mid:V.mid;list=sheetsOf(p,mid);label=`材料受入検査_${p.name}_${(list[0]||{}).name||''}`}
   else{const order=S.materials.map(m=>m.id);list=[...p.sheets].sort((a,b)=>((order.indexOf(a.mid)+1||999)-(order.indexOf(b.mid)+1||999))||a.no-b.no);label=`材料受入検査_${p.name}`}
-  doPrint(list,label)},
+  makePDF(list,label)},
  newMat(){V.d={id:uid(),name:'',type:'',items:[{id:uid(),name:'',crit:''}]};V.d0=JSON.stringify(V.d);V.isNew=true;go('medit')},
  editMat(d){V.d=clone(M(d.id));V.d0=JSON.stringify(V.d);V.isNew=false;go('medit')},
  delMat(d){const m=M(d.id);if(!confirm(`材料「${m.name}」をマスタから削除します。\n（作成済みの点検簿は残ります）よろしいですか？`))return;S.materials=S.materials.filter(x=>x!==m);save();render()},
